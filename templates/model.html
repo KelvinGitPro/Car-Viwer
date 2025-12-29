@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{.Name}}</title>
+    <p><strong>Manufacturer:</strong> {{.ManufacturerName}}</p>
+
+</head>
+<body>
+    <h1>{{.Name}} ({{.Year}})</h1>
+
+    <h2>Specifications</h2>
+    <ul>
+        <li><strong>Engine:</strong> {{.Specifications.Engine}}</li>
+        <li><strong>Horsepower:</strong> {{.Specifications.Horsepower}} HP</li>
+        <li><strong>Transmission:</strong> {{.Specifications.Transmission}}</li>
+        <li><strong>Drivetrain:</strong> {{.Specifications.Drivetrain}}</li>
+    </ul>
+
+    <p>
+        <a href="/">← Back to list</a>
+    </p>
+</body>
+</html>

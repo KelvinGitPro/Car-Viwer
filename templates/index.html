@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cars Viewer</title>
+</head>
+<body>
+    <h1>Car Models</h1>
+<h2>Filter Cars</h2>
+
+<form method="GET" action="/">
+    <label>
+        Manufacturer:
+        <input type="text" name="manufacturer">
+    </label>
+
+    <label>
+        Year:
+        <input type="number" name="year">
+    </label>
+
+    <button type="submit">Filter</button>
+</form>
+
+    <form method="POST" action="/compare">
+    <ul>
+        {{range .}}
+            <li>
+                <input type="checkbox" name="ids" value="{{.ID}}">
+                {{.Name}} ({{.Year}}) — {{.ManufacturerName}}
+            </li>
+        {{end}}
+    </ul>
+
+    <button type="submit">Compare selected</button>
+</form>
+
+</body>
+</html>
