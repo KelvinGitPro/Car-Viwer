@@ -34,7 +34,42 @@ type Manufacturer struct {
 type CarView struct {
 	CarModel
 	ManufacturerName string
+	CategoryName     string
 }
+
+
+type Category struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+type CategoryView struct {
+	CategoryName string
+	Cars         []CarView
+}
+
+
+
+func fetchCategories() (map[int]Category, error) {
+	resp, err := http.Get("http://localhost:3000/api/categories")
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	var list []Category
+	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
+		return nil, err
+	}
+
+	categories := make(map[int]Category)
+	for _, c := range list {
+		categories[c.ID] = c
+	}
+
+	return categories, nil
+}
+
 
 
 func fetchManufacturers() (map[int]Manufacturer, error) {
@@ -75,7 +110,62 @@ func main() {
 		"templates/index.html",
 		"templates/model.html",
 		"templates/compare.html",
+		"templates/categories.html",
+	    "templates/category.html",
 	))
+
+	http.Handle("/static/", http.StripPrefix(
+	"/static/",
+	http.FileServer(http.Dir("static")),
+))
+
+http.HandleFunc("/category", func(w http.ResponseWriter, r *http.Request) {
+	idStr := r.URL.Query().Get("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	models, _ := fetchModels()
+	manufacturers, _ := fetchManufacturers()
+	categories, _ := fetchCategories()
+
+	var cars []CarView
+	for _, model := range models {
+		if model.CategoryID == id {
+			cars = append(cars, CarView{
+				CarModel:         model,
+				ManufacturerName: manufacturers[model.ManufacturerID].Name,
+				CategoryName:     categories[model.CategoryID].Name,
+			})
+		}
+	}
+
+	view := CategoryView{
+		CategoryName: categories[id].Name,
+		Cars:         cars,
+	}
+
+	templates.ExecuteTemplate(w, "category.html", view)
+})
+
+
+http.HandleFunc("/categories", func(w http.ResponseWriter, r *http.Request) {
+	categories, err := fetchCategories()
+	if err != nil {
+		http.Error(w, "Failed to load categories", 500)
+		return
+	}
+
+	var list []Category
+	for _, c := range categories {
+		list = append(list, c)
+	}
+
+	templates.ExecuteTemplate(w, "categories.html", list)
+})
+
 http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Invalid form", 400)
@@ -95,6 +185,12 @@ http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to load manufacturers", 500)
 		return
 	}
+	categories, err := fetchCategories()
+if err != nil {
+	http.Error(w, "Failed to load categories", 500)
+	return
+}
+
 
 	var selected []CarView
 
@@ -105,6 +201,7 @@ http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
 				selected = append(selected, CarView{
 					CarModel:        model,
 					ManufacturerName: manufacturers[model.ManufacturerID].Name,
+					CategoryName:     categories[model.CategoryID].Name,
 				})
 			}
 		}
@@ -125,6 +222,13 @@ http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to load manufacturers", 500)
 		return
 	}
+
+	categories, err := fetchCategories()
+    if err != nil {
+	http.Error(w, "Failed to load categories", 500)
+	return
+    }
+
 
 	manufacturerFilter := r.URL.Query().Get("manufacturer")
 	yearFilter := r.URL.Query().Get("year")
@@ -148,6 +252,7 @@ http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
 		views = append(views, CarView{
 			CarModel:        model,
 			ManufacturerName: manName,
+			CategoryName:     categories[model.CategoryID].Name,
 		})
 	}
 
@@ -170,16 +275,24 @@ http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
 		}
 
 		manufacturers, err := fetchManufacturers()
-if err != nil {
-	http.Error(w, "Failed to load manufacturers", 500)
-	return
-}
+        if err != nil {
+	    http.Error(w, "Failed to load manufacturers", 500)
+	     return
+         }
+
+		 categories, err := fetchCategories()
+          if err != nil {
+	      http.Error(w, "Failed to load categories", 500)
+	     return
+         }
+
 
 for _, model := range models {
 	if model.ID == id {
 		view := CarView{
 			CarModel:        model,
 			ManufacturerName: manufacturers[model.ManufacturerID].Name,
+			CategoryName:     categories[model.CategoryID].Name,
 		}
 		templates.ExecuteTemplate(w, "model.html", view)
 		return

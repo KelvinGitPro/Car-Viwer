@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{.CategoryName}}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>{{.CategoryName}}</h1>
+
+    <ul>
+        {{range .Cars}}
+            <li>
+                <a href="/model?id={{.ID}}">
+                    {{.Name}} ({{.Year}}) — {{.ManufacturerName}}
+                </a>
+            </li>
+        {{end}}
+    </ul>
+
+    <p><a href="/categories">← Back to categories</a></p>
+</body>
+</html>

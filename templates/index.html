@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Cars Viewer</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
     <h1>Car Models</h1>
+<p><a href="/categories">Browse by category</a></p>
+
 <h2>Filter Cars</h2>
 
 <form method="GET" action="/">
@@ -23,12 +26,25 @@
 </form>
 
     <form method="POST" action="/compare">
-    <ul>
+    <ul class="car-grid">
+
         {{range .}}
             <li>
-                <input type="checkbox" name="ids" value="{{.ID}}">
-                {{.Name}} ({{.Year}}) — {{.ManufacturerName}}
-            </li>
+    <input type="checkbox" name="ids" value="{{.ID}}">
+
+    <img
+    src="http://localhost:3000/api/images/{{.Image}}"
+    alt="{{.Name}}"
+    style="height: 60px; vertical-align: middle; margin-right: 10px;"
+>
+
+
+    <a href="/model?id={{.ID}}">
+        {{.Name}} ({{.Year}})
+    </a>
+    — {{.ManufacturerName}}
+</li>
+
         {{end}}
     </ul>
 
