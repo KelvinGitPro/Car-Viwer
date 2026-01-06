@@ -2,30 +2,33 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{.Name}}</title>
+    <title>{{.Model.Name}}</title>
     <link rel="stylesheet" href="/static/style.css">
-    <p><strong>Manufacturer:</strong> {{.ManufacturerName}}</p>
-
 </head>
 <body>
-    <h1>{{.Name}} ({{.Year}})</h1>
-    
-    <img
-    src="http://localhost:3000/api/images/{{.Image}}"
-    alt="{{.Name}}"
+
+<a href="/">← Back to list</a>
+
+<h1>{{.Model.Name}} ({{.Model.Year}})</h1>
+
+<img
+    src="http://localhost:3000/api/images/{{.Model.Image}}"
+    alt="{{.Model.Name}}"
     style="max-width: 400px; display: block; margin-bottom: 20px;"
 >
 
-    <h2>Specifications</h2>
-    <ul>
-        <li><strong>Engine:</strong> {{.Specifications.Engine}}</li>
-        <li><strong>Horsepower:</strong> {{.Specifications.Horsepower}} HP</li>
-        <li><strong>Transmission:</strong> {{.Specifications.Transmission}}</li>
-        <li><strong>Drivetrain:</strong> {{.Specifications.Drivetrain}}</li>
-    </ul>
+<h2>Specifications</h2>
+<ul>
+    <li><strong>Engine:</strong> {{.Model.Specifications.Engine}}</li>
+    <li><strong>Horsepower:</strong> {{.Model.Specifications.Horsepower}}</li>
+    <li><strong>Transmission:</strong> {{.Model.Specifications.Transmission}}</li>
+    <li><strong>Drivetrain:</strong> {{.Model.Specifications.Drivetrain}}</li>
+</ul>
 
-    <p>
-        <a href="/">← Back to list</a>
-    </p>
+<h2>Manufacturer</h2>
+<p><strong>Name:</strong> {{.Manufacturer.Name}}</p>
+<p><strong>Country:</strong> {{.Manufacturer.Country}}</p>
+<p><strong>Founded:</strong> {{.Manufacturer.FoundingYear}}</p>
+
 </body>
 </html>

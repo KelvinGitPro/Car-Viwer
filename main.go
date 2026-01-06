@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"net/http"
 	"strconv"
@@ -31,16 +32,15 @@ type Manufacturer struct {
 	FoundingYear int    `json:"foundingYear"`
 }
 
+type Category struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
 type CarView struct {
 	CarModel
 	ManufacturerName string
 	CategoryName     string
-}
-
-
-type Category struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
 }
 
 type CategoryView struct {
@@ -48,50 +48,12 @@ type CategoryView struct {
 	Cars         []CarView
 }
 
-
-
-func fetchCategories() (map[int]Category, error) {
-	resp, err := http.Get("http://localhost:3000/api/categories")
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	var list []Category
-	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
-		return nil, err
-	}
-
-	categories := make(map[int]Category)
-	for _, c := range list {
-		categories[c.ID] = c
-	}
-
-	return categories, nil
+type ModelPageData struct {
+	Model        CarModel
+	Manufacturer Manufacturer
 }
 
-
-
-func fetchManufacturers() (map[int]Manufacturer, error) {
-	resp, err := http.Get("http://localhost:3000/api/manufacturers")
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	var list []Manufacturer
-	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
-		return nil, err
-	}
-
-	manufacturers := make(map[int]Manufacturer)
-	for _, m := range list {
-		manufacturers[m.ID] = m
-	}
-
-	return manufacturers, nil
-}
-
+/* ---------- API helpers ---------- */
 
 func fetchModels() ([]CarModel, error) {
 	resp, err := http.Get("http://localhost:3000/api/models")
@@ -105,110 +67,60 @@ func fetchModels() ([]CarModel, error) {
 	return models, err
 }
 
+func fetchManufacturers() (map[int]Manufacturer, error) {
+	resp, err := http.Get("http://localhost:3000/api/manufacturers")
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	var list []Manufacturer
+	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
+		return nil, err
+	}
+
+	m := make(map[int]Manufacturer)
+	for _, man := range list {
+		m[man.ID] = man
+	}
+	return m, nil
+}
+
+func fetchCategories() (map[int]Category, error) {
+	resp, err := http.Get("http://localhost:3000/api/categories")
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	var list []Category
+	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
+		return nil, err
+	}
+
+	c := make(map[int]Category)
+	for _, cat := range list {
+		c[cat.ID] = cat
+	}
+	return c, nil
+}
+
+/* ---------- MAIN ---------- */
+
 func main() {
 	templates := template.Must(template.ParseFiles(
 		"templates/index.html",
 		"templates/model.html",
 		"templates/compare.html",
 		"templates/categories.html",
-	    "templates/category.html",
+		"templates/category.html",
 	))
 
-	http.Handle("/static/", http.StripPrefix(
-	"/static/",
-	http.FileServer(http.Dir("static")),
-))
+	http.Handle("/static/", http.StripPrefix("/static/",
+		http.FileServer(http.Dir("static")),
+	))
 
-http.HandleFunc("/category", func(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-
-	models, _ := fetchModels()
-	manufacturers, _ := fetchManufacturers()
-	categories, _ := fetchCategories()
-
-	var cars []CarView
-	for _, model := range models {
-		if model.CategoryID == id {
-			cars = append(cars, CarView{
-				CarModel:         model,
-				ManufacturerName: manufacturers[model.ManufacturerID].Name,
-				CategoryName:     categories[model.CategoryID].Name,
-			})
-		}
-	}
-
-	view := CategoryView{
-		CategoryName: categories[id].Name,
-		Cars:         cars,
-	}
-
-	templates.ExecuteTemplate(w, "category.html", view)
-})
-
-
-http.HandleFunc("/categories", func(w http.ResponseWriter, r *http.Request) {
-	categories, err := fetchCategories()
-	if err != nil {
-		http.Error(w, "Failed to load categories", 500)
-		return
-	}
-
-	var list []Category
-	for _, c := range categories {
-		list = append(list, c)
-	}
-
-	templates.ExecuteTemplate(w, "categories.html", list)
-})
-
-http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Invalid form", 400)
-		return
-	}
-
-	ids := r.Form["ids"]
-
-	models, err := fetchModels()
-	if err != nil {
-		http.Error(w, "Failed to load models", 500)
-		return
-	}
-
-	manufacturers, err := fetchManufacturers()
-	if err != nil {
-		http.Error(w, "Failed to load manufacturers", 500)
-		return
-	}
-	categories, err := fetchCategories()
-if err != nil {
-	http.Error(w, "Failed to load categories", 500)
-	return
-}
-
-
-	var selected []CarView
-
-	for _, idStr := range ids {
-		id, _ := strconv.Atoi(idStr)
-		for _, model := range models {
-			if model.ID == id {
-				selected = append(selected, CarView{
-					CarModel:        model,
-					ManufacturerName: manufacturers[model.ManufacturerID].Name,
-					CategoryName:     categories[model.CategoryID].Name,
-				})
-			}
-		}
-	}
-
-	templates.ExecuteTemplate(w, "compare.html", selected)
-})
+	/* ---------- HOME ---------- */
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 	models, err := fetchModels()
@@ -224,11 +136,10 @@ if err != nil {
 	}
 
 	categories, err := fetchCategories()
-    if err != nil {
-	http.Error(w, "Failed to load categories", 500)
-	return
-    }
-
+	if err != nil {
+		http.Error(w, "Failed to load categories", 500)
+		return
+	}
 
 	manufacturerFilter := r.URL.Query().Get("manufacturer")
 	yearFilter := r.URL.Query().Get("year")
@@ -260,9 +171,10 @@ if err != nil {
 })
 
 
+	/* ---------- MODEL DETAILS ---------- */
+
 	http.HandleFunc("/model", func(w http.ResponseWriter, r *http.Request) {
-		idStr := r.URL.Query().Get("id")
-		id, err := strconv.Atoi(idStr)
+		id, err := strconv.Atoi(r.URL.Query().Get("id"))
 		if err != nil {
 			http.NotFound(w, r)
 			return
@@ -270,37 +182,111 @@ if err != nil {
 
 		models, err := fetchModels()
 		if err != nil {
-			http.Error(w, "Failed to load model", 500)
+			http.Error(w, "Failed to load models", 500)
 			return
 		}
 
-		manufacturers, err := fetchManufacturers()
-        if err != nil {
-	    http.Error(w, "Failed to load manufacturers", 500)
-	     return
-         }
+		for _, model := range models {
+			if model.ID == id {
 
-		 categories, err := fetchCategories()
-          if err != nil {
-	      http.Error(w, "Failed to load categories", 500)
-	     return
-         }
+				// fetch manufacturer DETAILS
+				url := fmt.Sprintf(
+					"http://localhost:3000/api/manufacturers/%d",
+					model.ManufacturerID,
+				)
 
+				resp, err := http.Get(url)
+				if err != nil {
+					http.Error(w, "Failed to fetch manufacturer", 500)
+					return
+				}
+				defer resp.Body.Close()
 
-for _, model := range models {
-	if model.ID == id {
-		view := CarView{
-			CarModel:        model,
-			ManufacturerName: manufacturers[model.ManufacturerID].Name,
-			CategoryName:     categories[model.CategoryID].Name,
+				var manufacturer Manufacturer
+				if err := json.NewDecoder(resp.Body).Decode(&manufacturer); err != nil {
+					http.Error(w, "Invalid manufacturer data", 500)
+					return
+				}
+
+				data := ModelPageData{
+					Model:        model,
+					Manufacturer: manufacturer,
+				}
+
+				templates.ExecuteTemplate(w, "model.html", data)
+				return
+			}
 		}
-		templates.ExecuteTemplate(w, "model.html", view)
-		return
-	}
-}
-
 
 		http.NotFound(w, r)
+	})
+
+	/* ---------- COMPARE ---------- */
+
+	http.HandleFunc("/compare", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		ids := r.Form["ids"]
+
+		models, _ := fetchModels()
+		manufacturers, _ := fetchManufacturers()
+		categories, _ := fetchCategories()
+
+		var selected []CarView
+		for _, idStr := range ids {
+			id, _ := strconv.Atoi(idStr)
+			for _, model := range models {
+				if model.ID == id {
+					selected = append(selected, CarView{
+						CarModel:        model,
+						ManufacturerName: manufacturers[model.ManufacturerID].Name,
+						CategoryName:     categories[model.CategoryID].Name,
+					})
+				}
+			}
+		}
+
+		templates.ExecuteTemplate(w, "compare.html", selected)
+	})
+
+	/* ---------- CATEGORIES ---------- */
+
+	http.HandleFunc("/categories", func(w http.ResponseWriter, r *http.Request) {
+		categories, _ := fetchCategories()
+		var list []Category
+		for _, c := range categories {
+			list = append(list, c)
+		}
+		templates.ExecuteTemplate(w, "categories.html", list)
+	})
+
+	http.HandleFunc("/category", func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(r.URL.Query().Get("id"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+
+		models, _ := fetchModels()
+		manufacturers, _ := fetchManufacturers()
+		categories, _ := fetchCategories()
+
+		var cars []CarView
+		for _, model := range models {
+			if model.CategoryID == id {
+				cars = append(cars, CarView{
+					CarModel:        model,
+					ManufacturerName: manufacturers[model.ManufacturerID].Name,
+					CategoryName:     categories[model.CategoryID].Name,
+				})
+			}
+		}
+
+		view := CategoryView{
+			CategoryName: categories[id].Name,
+			Cars:         cars,
+		}
+
+		templates.ExecuteTemplate(w, "category.html", view)
 	})
 
 	http.ListenAndServe(":8080", nil)
