@@ -59,7 +59,7 @@ http://localhost:3000
 
 From the project root:
 
-go run main.go
+go run .
 
 
 The application will be available at:
@@ -98,6 +98,26 @@ The Go server fetches data from the external Cars API
 Data is processed and passed to HTML templates
 
 User actions (navigation, form submission) trigger server-side requests
+
+
+## Project structure
+
+```
+cars-viewer/
+├── main.go
+|–– fetchDetails.go
+|––– api
+├── go.mod
+├── templates/
+│   ├── index.html
+│   ├── model.html
+│   ├── compare.html
+│   ├── categories.html
+│   └── category.html
+├── static/
+│   └── style.css
+└── README.md
+
 
 
 ## Author
